@@ -67,6 +67,19 @@ void main() {
     expect(config, contains('hw.keyboard=yes'));
     expect(File('${home.path}/Pixel_API_36.avd/config.ini.orig').readAsStringSync(), contains('hw.keyboard=no'));
 
+    // Pick a preset screen size: width, height and density change, and the
+    // device frame is turned off because it no longer fits.
+    await tester.tap(find.text('Pixel Tablet'));
+    await tester.pump();
+    expect(find.text('2560×1600 · 320 dpi · 9.4″ · 1280×800 dp'), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await settle(tester);
+    final resized = File('${home.path}/Pixel_API_36.avd/config.ini').readAsStringSync();
+    expect(resized, contains('hw.lcd.width=2560'));
+    expect(resized, contains('hw.lcd.height=1600'));
+    expect(resized, contains('hw.lcd.density=320'));
+    expect(resized, contains('showDeviceFrame=no'));
+
     await tester.tap(find.text('Launch'));
     await tester.pump();
     expect(runner.detached.single, ['-avd', 'Pixel_API_36']);

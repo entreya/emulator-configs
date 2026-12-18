@@ -1,3 +1,4 @@
+import 'screen.dart';
 import 'sdk.dart';
 
 /// A connected device or running emulator, from `adb devices`.
@@ -55,6 +56,30 @@ class Adb {
   }
 
   Future<CommandResult> shell(String serial, List<String> command) => _adb(['-s', serial, 'shell', ...command]);
+
+  /// Current physical and overridden screen size/density.
+  Future<LiveScreen?> readScreen(String serial) async {
+    final size = await shell(serial, ['wm', 'size']);
+    final density = await shell(serial, ['wm', 'density']);
+    if (!size.ok || !density.ok) return null;
+    return LiveScreen.parse(size.stdout, density.stdout);
+  }
+
+  /// Overrides the screen until reset (survives reboots, not "Wipe data").
+  Future<void> overrideScreen(String serial, ScreenSize screen) async {
+    for (final cmd in [
+      ['wm', 'size', '${screen.width}x${screen.height}'],
+      ['wm', 'density', '${screen.density}'],
+    ]) {
+      final r = await shell(serial, cmd);
+      if (!r.ok) throw Exception(r.stderr.trim().isEmpty ? r.stdout.trim() : r.stderr.trim());
+    }
+  }
+
+  Future<void> resetScreen(String serial) async {
+    await shell(serial, ['wm', 'size', 'reset']);
+    await shell(serial, ['wm', 'density', 'reset']);
+  }
 
   /// Asks the emulator to shut down.
   Future<CommandResult> killEmulator(String serial) => _adb(['-s', serial, 'emu', 'kill']);

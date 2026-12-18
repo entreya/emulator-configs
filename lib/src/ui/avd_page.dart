@@ -6,6 +6,8 @@ import '../avd.dart';
 import '../config_catalog.dart';
 import '../ini_file.dart';
 import '../launch_options.dart';
+import '../screen.dart';
+import 'screen_picker.dart';
 
 /// Left: list of AVDs. Right: the selected AVD's settings.
 class AvdPage extends StatefulWidget {
@@ -153,19 +155,43 @@ class _AvdDetailState extends State<AvdDetail> {
   String? _value(ConfigOption o) => _pending.containsKey(o.key) ? _pending[o.key] : _saved[o.key];
 
   void _set(ConfigOption o, String? v) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    setState(() => _setKey(o.key, v));
+  }
+
+  void _setKey(String key, String? v) {
+    if (v == _saved[key]) {
+      _pending.remove(key);
+    } else {
+      _pending[key] = v;
+    }
+  }
+
+  String? _current(String key) => _pending.containsKey(key) ? _pending[key] : _saved[key];
+
+  ScreenSize _screenFrom(String? Function(String key) read) => ScreenSize(
+    int.tryParse(read('hw.lcd.width') ?? '') ?? 1080,
+    int.tryParse(read('hw.lcd.height') ?? '') ?? 1920,
+    int.tryParse(read('hw.lcd.density') ?? '') ?? 420,
+  );
+
+  void _setScreen(ScreenSize s) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     setState(() {
-      if (v == _saved[o.key]) {
-        _pending.remove(o.key);
-      } else {
-        _pending[o.key] = v;
-      }
+      _setKey('hw.lcd.width', '${s.width}');
+      _setKey('hw.lcd.height', '${s.height}');
+      _setKey('hw.lcd.density', '${s.density}');
+      // The device frame is drawn for the profile's original size and won't
+      // fit a different one, so hide it while the size differs.
+      final original = _screenFrom((k) => _saved[k]);
+      _setKey('showDeviceFrame', s.sameAs(original) ? _saved['showDeviceFrame'] : 'no');
     });
   }
 
   void _toast(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message), behavior: SnackBarBehavior.floating));
+      ..showSnackBar(SnackBar(content: Text(message), behavior: SnackBarBehavior.floating, width: 420));
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -307,6 +333,10 @@ class _AvdDetailState extends State<AvdDetail> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
+              _SectionCard(
+                title: 'Screen',
+                children: [ScreenPicker(value: _screenFrom(_current), onChanged: _setScreen)],
+              ),
               for (final section in configSections)
                 _SectionCard(
                   title: section.title,

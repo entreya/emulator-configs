@@ -1,4 +1,5 @@
 import 'package:emulator_configs/src/adb.dart';
+import 'package:emulator_configs/src/screen.dart';
 import 'package:emulator_configs/src/sdk.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -59,5 +60,19 @@ void main() {
   test('a failed settings put surfaces as an error', () async {
     final adb = Adb(sdk, FakeRunner({}));
     expect(() => setting('show_touches').write(adb, 'e', 'on'), throwsException);
+  });
+
+  test('screen override sends wm size and density', () async {
+    final runner = FakeRunner({
+      '-s e shell wm size 1280x800': '',
+      '-s e shell wm density 160': '',
+      '-s e shell wm size': 'Physical size: 2560x1600\nOverride size: 1280x800\n',
+      '-s e shell wm density': 'Physical density: 320\nOverride density: 160\n',
+    });
+    final adb = Adb(sdk, runner);
+    await adb.overrideScreen('e', const ScreenSize(1280, 800, 160));
+    expect(runner.calls, ['-s e shell wm size 1280x800', '-s e shell wm density 160']);
+    final live = await adb.readScreen('e');
+    expect(live!.override!.sameAs(const ScreenSize(1280, 800, 160)), isTrue);
   });
 }

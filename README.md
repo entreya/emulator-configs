@@ -6,7 +6,11 @@ A small desktop app (Flutter, macOS / Windows / Linux) for fixing and tuning And
 
 ### Emulators tab: hardware config (`config.ini`)
 
-Pick an AVD and change its hardware with switches and dropdowns:
+Pick an AVD and change its hardware with switches and dropdowns.
+
+**Screen:** choose a preset (small phone, Pixel 8, Pixel 9 Pro XL, foldables, 7″/10″ tablets, Pixel Tablet, 1080p/1440p desktop) or type a custom width × height and density. You can also rotate. It shows the diagonal, the size in dp, and the Material size class (compact / medium / expanded). This sets `hw.lcd.width`, `hw.lcd.height` and `hw.lcd.density`, and hides the device frame because the frame won't fit a different size.
+
+Other hardware:
 
 | Setting | Key | Why you'd change it |
 |---|---|---|
@@ -31,6 +35,8 @@ Flags passed when the app starts the emulator, saved per AVD in `emulator-config
 ### Running tab: live device settings (via `adb`)
 
 Applied instantly to a running emulator or USB-connected phone:
+
+- **Screen size override** (`wm size` / `wm density`): the same presets and custom sizes, applied without restarting. Reset returns to the real screen.
 
 - Internet check (`captive_portal_mode`): stop Wi-Fi showing "no internet" behind corporate proxies
 - Private DNS: off / automatic / dns.google / Cloudflare
